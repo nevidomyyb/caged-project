@@ -79,6 +79,16 @@ class RawLayer():
         extract_to = os.path.join(self.raw_layer_base_dir, 'RAW_DATA_UNZIPED')
         if not os.path.exists(extract_to): os.makedirs(extract_to)
         ziped_files_dir = os.path.join(self.raw_layer_base_dir, 'RAW_DATA')
+        if os.path.exists(extract_to):
+            total_size = 0
+            for dirpath, dirnames, filenames in os.walk(extract_to):
+                for f in filenames:
+                    fp = os.path.join(dirpath, f)
+                    total_size += os.path.getsize(fp)
+            total_size_gb = total_size / (1024 ** 3)
+            if total_size_gb >= 20.0:
+                print(f"Already unziped data.")
+                return
         start =  time()
         total = 0
         erros = 0
