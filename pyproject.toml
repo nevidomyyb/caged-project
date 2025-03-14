@@ -9,6 +9,7 @@ readme = "README.md"
 python = "^3.11"
 polars = "^1.24.0"
 pandas = "^2.2.3"
+py7zr = "^0.22.0"
 
 
 [build-system]

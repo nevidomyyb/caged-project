@@ -70,10 +70,33 @@ class RawLayer():
                 ftp.cwd(original_ftp_dir)
         ftp.quit()
         exec_time = time() - start
+        print('DOWNLOAD DOS ARQUIVOS')
         print(f"Tempo de execução: {exec_time/60:.2f} minutos")
         print(f"Erros: {erros} | Total: {total}")
         print(f"Taxa de falha: {erros/total:.2f}")         
     
+    def unzipFiles(self):
+        extract_to = os.path.join(self.raw_layer_base_dir, 'RAW_DATA_UNZIPED')
+        if not os.path.exists(extract_to): os.makedirs(extract_to)
+        ziped_files_dir = os.path.join(self.raw_layer_base_dir, 'RAW_DATA')
+        start =  time()
+        total = 0
+        erros = 0
+        for file in os.listdir(ziped_files_dir):
+            try:
+                total += 1
+                with py7zr.SevenZipFile(os.path.join(ziped_files_dir, file), 'r') as zip_ref:
+                    zip_ref.extractall(path=extract_to)
+            except Exception as e:
+                falhas += 1
+                print(f"Erro ao extrair o arquivo: {file} | {e}")
+        exec_time = time() - start
+        print('EXTRAÇÃO DOS ARQUIVOS')
+        print(f"Tempo de execução: {exec_time/60:.2f} minutos")
+        print(f"Erros: {erros} | Total: {total}")
+        print(f"Taxa de falha: {erros/total:.2f}")  
+       
 if __name__ == "__main__":
     rawLayer = RawLayer()
     rawLayer.downloadFiles()
+    rawLayer.unzipFiles()
