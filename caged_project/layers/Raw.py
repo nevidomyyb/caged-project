@@ -1,6 +1,7 @@
 from ftplib import FTP, error_perm
 from time import time
 import os
+import py7zr
 import traceback
 
 class RawLayer():
@@ -26,6 +27,16 @@ class RawLayer():
     
     def downloadFiles(self):
         download_to = os.path.join(self.raw_layer_base_dir, 'RAW_DATA')
+        if os.path.exists(download_to):
+            total_size = 0
+            for dirpath, dirnames, filenames in os.walk(download_to):
+                for f in filenames:
+                    fp = os.path.join(dirpath, f)
+                    total_size += os.path.getsize(fp)
+            total_size_gb = total_size / (1024 ** 3)
+            if total_size_gb >= 2.40:
+                print(f"Already downloaded the RAW ziped data.")
+                return
         if not os.path.exists(download_to): os.makedirs(download_to)
         start = time()
         ftp = FTP('ftp.mtps.gov.br', timeout=3600)
@@ -62,7 +73,7 @@ class RawLayer():
         print(f"Tempo de execução: {exec_time/60:.2f} minutos")
         print(f"Erros: {erros} | Total: {total}")
         print(f"Taxa de falha: {erros/total:.2f}")         
-                   
+    
 if __name__ == "__main__":
     rawLayer = RawLayer()
     rawLayer.downloadFiles()
