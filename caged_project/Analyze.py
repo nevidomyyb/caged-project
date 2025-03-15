@@ -43,6 +43,15 @@ class Analyze:
             97: 'Admissão',
             99: 'Não Identificado'
         }
+        self.race_mapping = {
+            1: 'Branca',
+            2: 'Preta',
+            3: 'Parda',
+            4: 'Amarela',
+            5: 'Indígena',
+            6: 'Não informada',
+            9: 'Não Identificado'
+        }
         self.df = pl.scan_csv(self.movall_files, separator=';').with_columns(
             pl.col('tipomovimentação').replace_strict(
                 old=pl.Series(self.mov_mapping.keys()), new=pl.Series(self.mov_mapping.values()),
@@ -82,7 +91,22 @@ class Analyze:
         )
         education_level.collect().write_csv('./caged_project/RESULTS/education_level.csv', separator=';')
 
+    def analyze_race(self):
+        if os.path.exists('./caged_project/RESULTS/race.csv'):
+            return
+        race = self.df.with_columns(
+            pl.col('raçacor').replace_strict(
+                old=pl.Series(self.race_mapping.keys()), new=pl.Series(self.race_mapping.values()),
+                default='Não Identificado'
+            ).alias('raçacor')
+        )
+        race = race.group_by(['raçacor', 'tipomovimentação']).agg(
+            pl.len().alias('quantidade')
+        )
+        race.collect().write_csv('./caged_project/RESULTS/race.csv', separator=';')
+    
 if __name__ == "__main__":
     analyze = Analyze()
     analyze.analyze_education_level()
     analyze.analyze_age()
+    analyze.analyze_race()
