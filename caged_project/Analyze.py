@@ -1,0 +1,88 @@
+import polars as pl
+import os
+
+class Analyze:
+    
+    def __init__(self):
+        self.curated_folder = "./caged_project/CURATED/"
+        if not os.path.exists('./caged_project/RESULTS/'): os.makedirs('./caged_project/RESULTS/')
+        self.files = os.listdir(self.curated_folder)
+        self.movall_files = [os.path.join(self.curated_folder, file) for file in self.files]
+        self.level_education_mapping = {
+            1:	'Analfabeto',
+            2:	'Até 5ª Incompleto',
+            3:	'5ª Completo Fundamental',
+            4:	'6ª a 9ª Fundamental',
+            5:	'Fundamental Completo',
+            6:	'Médio Incompleto',
+            7:	'Médio Completo',
+            8:	'Superior Incompleto',
+            9:	'Superior Completo',
+            10:	'Mestrado',
+            11:	'Doutorado',
+            80:	'Pós-Graduação completa',
+            99:	'Não Identificado',
+        }
+        self.mov_mapping = {
+            10: 'Admissão',
+            20: 'Admissão',
+            25: 'Admissão',
+            31: 'Demissão',
+            32: 'Demissão',
+            33: 'Demissão',
+            35: 'Admissão',
+            40: 'Demissão',
+            43: 'Demissão',
+            45: 'Demissão',
+            50: 'Demissão',
+            60: 'Demissão',
+            80: 'Demissão',
+            90: 'Demissão',
+            98: 'Demissão',
+            70: 'Admissão',
+            97: 'Admissão',
+            99: 'Não Identificado'
+        }
+        self.df = pl.scan_csv(self.movall_files, separator=';').with_columns(
+            pl.col('tipomovimentação').replace_strict(
+                old=pl.Series(self.mov_mapping.keys()), new=pl.Series(self.mov_mapping.values()),
+                default='Não Identificado'
+            ).alias('tipomovimentação')
+        )
+    
+    def analyze_age(self):
+        if os.path.exists('./caged_project/RESULTS/generations.csv'):
+            return
+        age_df = self.df.with_columns(
+            pl.when(pl.col("idade").is_between(0,11)).then(pl.lit("Alpha"))
+            .when(pl.col("idade").is_between(12,27)).then(pl.lit("Z"))
+            .when(pl.col("idade").is_between(28,43)).then(pl.lit("Millennials"))
+            .when(pl.col("idade").is_between(44,59)).then(pl.lit("X"))
+            .when(pl.col("idade").is_between(60,78)).then(pl.lit("Boomers"))
+            .when(pl.col("idade").is_between(79,95)).then(pl.lit("Geração Silenciosa"))
+            .otherwise(pl.lit("Mais velhos que 95")).alias("geração")
+        )
+        generations = age_df.drop("idade")
+        generations = generations.group_by(['geração', 'tipomovimentação']).agg(
+            pl.len().alias('quantidade')
+        )
+        generations.collect().write_csv('./caged_project/RESULTS/generations.csv')
+    
+    def analyze_education_level(self):
+        if os.path.exists('./caged_project/RESULTS/education_level.csv'):
+            return
+        education_level = self.df.with_columns(
+            pl.col('graudeinstrução').replace_strict(
+                old=pl.Series(self.level_education_mapping.keys()), new=pl.Series(self.level_education_mapping.values()), 
+                default='Não Identificado'
+            ).alias('graudeinstrução'),
+        )
+        education_level = education_level.group_by(['graudeinstrução', 'tipomovimentação']).agg(
+            pl.len().alias('quantidade')
+        )
+        education_level.collect().write_csv('./caged_project/RESULTS/education_level.csv', separator=';')
+
+if __name__ == "__main__":
+    analyze = Analyze()
+    analyze.analyze_education_level()
+    analyze.analyze_age()
