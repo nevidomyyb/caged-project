@@ -1,8 +1,5 @@
-from ftplib import FTP, error_perm
 from time import time
 import os
-import py7zr
-import traceback
 import glob
 import polars as pl
 
