@@ -52,11 +52,45 @@ class Analyze:
             6: 'Não informada',
             9: 'Não Identificado'
         }
+        self.uf =  {
+            11: "Norte",
+            12: "Norte",
+            13: "Norte",
+            14: "Norte",
+            15: "Norte",
+            16: "Norte",
+            17: "Norte",
+            21: "Nordeste",
+            22: "Nordeste",
+            23: "Nordeste",
+            24: "Nordeste",
+            25: "Nordeste",
+            26: "Nordeste",
+            27: "Nordeste",
+            28: "Nordeste",
+            29: "Nordeste",
+            31: "Sudeste",
+            32: "Sudeste",
+            33: "Sudeste",
+            35: "Sudeste",
+            41: "Sul",
+            42: "Sul",
+            43: "Sul",
+            50: "Centro-Oeste",
+            51: "Centro-Oeste",
+            52: "Centro-Oeste",
+            53: "Centro-Oeste",
+            99: "Não identificado"
+        }
         self.df = pl.scan_csv(self.movall_files, separator=';').with_columns(
             pl.col('tipomovimentação').replace_strict(
                 old=pl.Series(self.mov_mapping.keys()), new=pl.Series(self.mov_mapping.values()),
                 default='Não Identificado'
-            ).alias('tipomovimentação')
+            ).alias('tipomovimentação'),
+            pl.col('uf').replace_strict(
+                old=pl.Series(self.uf.keys()), new=pl.Series(self.uf.values()),
+                default='Não Identificado'
+            ).alias('uf')
         )
     
     def analyze_age(self):
@@ -72,10 +106,15 @@ class Analyze:
             .otherwise(pl.lit("Mais velhos que 95")).alias("geração")
         )
         generations = age_df.drop("idade")
-        generations = generations.group_by(['geração', 'tipomovimentação']).agg(
+        generations_geral = generations.group_by(['geração', 'tipomovimentação',]).agg(
             pl.len().alias('quantidade')
         )
-        generations.collect().write_csv('./caged_project/RESULTS/generations.csv')
+        generations_uf = generations.group_by(['geração', 'tipomovimentação', 'uf']).agg(
+            pl.len().alias('quantidade')
+        )
+        
+        generations_geral.collect().write_csv('./caged_project/RESULTS/generations_general.csv')
+        generations_uf.collect().write_csv('./caged_project/RESULTS/generations_uf.csv')
     
     def analyze_education_level(self):
         if os.path.exists('./caged_project/RESULTS/education_level.csv'):
@@ -86,10 +125,14 @@ class Analyze:
                 default='Não Identificado'
             ).alias('graudeinstrução'),
         )
-        education_level = education_level.group_by(['graudeinstrução', 'tipomovimentação']).agg(
+        education_level_general = education_level.group_by(['graudeinstrução', 'tipomovimentação']).agg(
             pl.len().alias('quantidade')
         )
-        education_level.collect().write_csv('./caged_project/RESULTS/education_level.csv', separator=';')
+        education_level_uf = education_level.group_by(['graudeinstrução', 'tipomovimentação', 'uf']).agg(
+            pl.len().alias('quantidade')
+        )
+        education_level_general.collect().write_csv('./caged_project/RESULTS/education_level_general.csv', separator=';')
+        education_level_uf.collect().write_csv('./caged_project/RESULTS/education_level_uf.csv', separator=';')
 
     def analyze_race(self):
         if os.path.exists('./caged_project/RESULTS/race.csv'):
@@ -100,10 +143,14 @@ class Analyze:
                 default='Não Identificado'
             ).alias('raçacor')
         )
-        race = race.group_by(['raçacor', 'tipomovimentação']).agg(
+        race_general = race.group_by(['raçacor', 'tipomovimentação']).agg(
             pl.len().alias('quantidade')
         )
-        race.collect().write_csv('./caged_project/RESULTS/race.csv', separator=';')
+        race_uf = race.group_by(['raçacor', 'tipomovimentação', 'uf']).agg(
+            pl.len().alias('quantidade')
+        )
+        race_general.collect().write_csv('./caged_project/RESULTS/race_general.csv', separator=';')
+        race_uf.collect().write_csv('./caged_project/RESULTS/race_uf.csv', separator=';')
     
 if __name__ == "__main__":
     analyze = Analyze()
